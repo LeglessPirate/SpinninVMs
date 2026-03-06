@@ -1,0 +1,51 @@
+---
+- name: Set up DevOps Control VM
+  hosts: all
+  become: yes
+  tasks:
+    - name: Update and upgrade packages
+      apt:
+        update_cache: yes
+        upgrade: dist
+
+    - name: Install essentials
+      apt:
+        name:
+          - python3-pip
+          - git
+          - ansible  # So the VM can run Ansible too if needed
+        state: present
+
+    - name: Create user mongkol
+      user:
+        name: mongkol
+        state: present
+        shell: /bin/bash
+        create_home: yes
+
+    - name: Add mongkol to sudo group
+      user:
+        name: mongkol
+        groups: sudo
+        append: yes
+
+    - name: Set up SSH key 
+      authorized_key:
+        user: mongkol
+        key: "{{ lookup('file', '~/.ssh/id_ed25519.pub') }}" 
+
+    # Firewall setup starts here (added for security)
+    - name: Install UFW firewall
+      apt:
+        name: ufw
+        state: present
+
+    - name: Allow SSH only
+      ufw:
+        rule: allow
+        port: 22
+
+    - name: Enable UFW and deny all else
+      ufw:
+        state: enabled
+        policy: deny
